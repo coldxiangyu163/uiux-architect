@@ -93,6 +93,8 @@ uiux-architect/
 ├── .gitignore                             # 隔离本地私有调研底稿（research/）与临时产物
 ├── docs/
 │   └── GUIDANCE-ARCHITECTURE.md           # 四维设计体系、动态查询、多 Agent 编排与架构总蓝图
+├── evals/
+│   └── briefs.md                          # 8 套真实业务回归评测题 + 反例对照变体（跨模型防退化）
 ├── bin/
 │   ├── beauti-design                      # 统一 CLI 调度器（lint | color | lookup | seed | capture）
 │   └── install-skills.sh                  # 幂等跨 10 端 Agent 软链安装器
