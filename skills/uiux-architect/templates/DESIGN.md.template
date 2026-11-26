@@ -1,0 +1,204 @@
+---
+# 双层 DESIGN.md 规范（兼容 google-labs-code/design.md 开放标准）
+# 机器可读区：供 Coding Agent、beauti-design color/lint/seed 及 Token 导出脚本消费
+schema: "beauti/design-md/v1"
+project: "<project-name>"
+version: "1.0.0"
+updated: "YYYY-MM-DD"
+surface_modes:
+  primary: "operate"          # persuade | operate | read | experience
+  secondary: ["read"]         # 可选次级页面模式
+theme_modes: ["light", "dark"]
+default_theme: "light"        # light | dark | system
+locale: "zh-CN"               # zh-CN | en-US | bilingual
+localized_semantics:
+  market_direction: "none"    # none | cn-red-up-green-down | intl-green-up-red-down
+tokens_source: "src/styles/tokens.css"  # 项目内唯一允许出现原始色值与字阶的文件路径
+
+colors:
+  light:
+    canvas: "#f7f7f5"
+    surface: "#ffffff"
+    surface_subtle: "#f0f0ec"
+    border: "oklch(0.18 0 0 / 0.10)"
+    border_strong: "oklch(0.18 0 0 / 0.18)"
+    text_primary: "#18181b"
+    text_secondary: "#52525b"
+    text_muted: "#63636c"     # 对 #f7f7f5 / #f0f0ec 均实测满足 WCAG AA >= 4.5:1
+    accent: "#2563eb"         # 主操作色（声望货币，严禁与状态色共用同一色相）
+    accent_fg: "#ffffff"
+    focus_ring: "#1d4ed8"
+  dark:
+    canvas: "#161618"
+    surface: "#1c1c1e"
+    surface_elevated: "#26262a"
+    surface_card: "#2e2e33"
+    border: "#3e3e45"
+    text_primary: "#e4e4e7"   # 暗色正文严禁纯白 #ffffff
+    text_secondary: "#ababb3"
+    text_muted: "#9a9aa2"     # 对 #2e2e33 实测满足 WCAG AA >= 4.5:1
+    accent: "#2660d8"         # 暗态实心钮压暗且降饱和（L=0.525/C=0.194；对 #161618/#1c1c1e >=3:1 且配 #f4f4f5 达 5.10:1）
+    accent_fg: "#f4f4f5"
+    focus_ring: "#60a5fa"     # 暗态焦点环去霓虹化
+  semantic:
+    # 芯片填色基色（用于 color-mix 8%–12% 柔和背景与 25% 描边）
+    chip:
+      success: "#22c55e"
+      warning: "#f59e0b"
+      danger: "#ef4444"
+      neutral: "#a8aeb2"
+    # 裸图标独立按明暗主题校准（无背景衬托下均实测满足 WCAG >= 3:1）
+    icon_light:
+      success: "#16a34a"
+      warning: "#cc7a00"
+      danger: "#dc2626"
+      neutral: "#52585d"
+    icon_dark:
+      success: "#34b36a"
+      warning: "#e5a024"
+      danger: "#e86868"
+      neutral: "#9ca3af"      # 对 #1c1c1e 达 6.70:1，对 #2e2e33 达 5.32:1
+
+typography:
+  sans: '"InterVariable", "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif'
+  serif: '"Newsreader", "Georgia", "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", serif'
+  mono: '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "PingFang SC", monospace'
+  cjk_body_line_height: 1.75  # 锁定 1.7–1.8
+  cjk_measure_max: "38em"     # 严禁使用 ch 单位控制中文行宽
+  operate_weights: [400, 500] # 密集工作台控件字重上限
+
+radius:
+  base: "8px"                 # 乘法阶梯锚点：0.6 / 0.8 / 1.0 / 1.4 / 1.8
+  progressive_squircle: false # 桌面/品牌壳可设为 true（启用 1.84x 补偿）
+
+z_index:
+  base: 0
+  sticky: 20
+  nav: 30
+  drawer_bottom: 45
+  sheet_docked: 46
+  floating_media: 48
+  overlay: 50
+  toast: 60
+
+fingerprint:                  # 供 beauti-design seed --record-fingerprint 使用（与脚本标准键名一致，绝不跨项目继承）
+  palette: "<neutral-graphite | warm-paper | obsidian-gold | vinyl-brass | custom>"
+  typography: "<sans+mono | serif+sans+mono | system-native>"
+  layout: "<control-plane | split-canvas | faceted-console | multi-tray | studio-dock | editorial-deck>"
+  theme: "<light | dark | dual>"
+---
+
+# DESIGN.md — `<项目名称>` 设计系统契约
+
+> **项目级隔离声明**：本文件是 `<项目名称>` 的唯一视觉与交互设计真相源（Single Source of Truth）。所有原始色值、圆角、字阶与层序必须集中定义于 `{{tokens_source}}`，组件代码中严禁硬编码任意颜色 hex 或魔法间距值。
+
+---
+
+## 1. 视觉北极星与领域材质隐喻（Visual Theme & Domain Material）
+
+- **一句设计北极星**：`<用一句可执行的话定义气质与克制边界，例如：像精密仪器面板一样安静可靠，信息密度全部来自真实数据，零装饰噪音。>`
+- **领域材质隐喻**：`<从业务真实世界提炼的材质，例如：浅暖纸面 + 墨黑标尺 / 石墨暗灰仪器壳 / 黑胶 + 缎面黄铜>`
+- **视觉世界贡献边界（Operate 防戏服条款）**：若主模式为 `Operate`，视觉世界**仅**贡献字体栈、色板、密度标尺与 1 处签名笔触，绝不魔改标准导航模型与系统控件形态。
+- **唯一人性化签名（One Human Signature Touch）**：`<全系统只保留 1 处克制的温度识别点，例如：状态完成时的微妙单色印章 / 关键交互入口的一处克制手写批注 / 柔和渐变用户胶囊>`
+
+---
+
+## 2. 表面模式与密度策略（Surface Modes & Density）
+
+| 路由 / 区域 | Surface Mode | 信息密度策略 | 字重与排版纪律 |
+| --- | --- | --- | --- |
+| `<例如：/workspace/*>` | `Operate` | 高密度扫描（正文 `14px/20px`，H1 `16–20px`） | 控件字重仅 `400/500`，禁句中加粗，英文句首大写 |
+| `<例如：/docs/*>` | `Read` | 舒适阅读（正文 `16px`，中文行高 `1.75`，行宽 `36em`） | 启用衬线时必带中文宋体回退，禁用 `ch` |
+| `<例如：/>` | `Persuade` | 强锚点节奏留白（唯一焦点击穿首屏） | 允许 Display H1 高字重，严禁把营销套路带入工作台 |
+
+---
+
+## 3. 色彩角色与对比度契约（Color Roles & Contrast Contract）
+
+- **强调色配给制**：主强调色（`--accent`）作为声望货币，单屏面积严格 ≤ `10%`，仅授予主行动 CTA、选中锚点与唯一焦点（如 1-of-N 实底重点卡）。
+- **动作色与状态色分离**：主操作色与 `success / warning / danger` 严禁共用色相；OKLCH 调明暗时色相漂移 ≤ `8°`。
+- **芯片色 vs 裸图标色拆分**：
+  - 柔和徽章/芯片底色统一通过 `color-mix(in oklab, var(--status-*-chip) 10%..12%, transparent)` 生成，描边用 `25%` 透明；
+  - 无背景衬托的裸状态图标必须使用独立校准的 `--status-*-icon`，实测满足 **WCAG ≥ 3:1**；全部正文/次级/三级文本对所在表面满足 **WCAG AA ≥ 4.5:1**。
+- **暗色模式四步校准**：
+  1. 正文锁定 `#e4e4e7`–`#f5f0eb`，严禁纯白 `#ffffff` 铺屏；
+  2. 实心主按钮暗态主动压暗一档防止晃眼；
+  3. 焦点环（`--focus-ring`）去霓虹化降饱和；
+  4. 柔和状态底使用 `10%–15%` 半透明叠加，禁用不透明暗暖色发棕发闷。
+
+---
+
+## 4. 字体排印与 CJK 硬规则（Typography System）
+
+- **字体栈**：严格按 Frontmatter 声明「西文在前 + CJK 显式回退」加载；如采用衬线体，必须保留 `"Songti SC", "Noto Serif SC"` 防止中文静默回退黑体。
+- **中文硬规则**：
+  - 正文行高锁定 **`1.7–1.8`**（高密度表格/侧栏项可微收至 `1.45–1.55`）；
+  - **严禁**对中文施加负 `letter-spacing`（负字距仅允许用于 `:lang(en)` 大字号展示标题）；
+  - **严禁**使用 `ch` 单位控制中文阅读行宽，统一使用 `em`（`32em–42em`）或 `rem/px`（`540px–680px`）。
+- **机器数值像机器产出的**：所有 ID、金额、涨跌幅、百分比、耗时、时间戳、路径、版本号强制绑定 `font-family: var(--font-mono); font-variant-numeric: tabular-nums;`。
+
+---
+
+## 5. 间距、布局与圆角阶梯（Spacing & Radius Ladder）
+
+- **间距比例律**：基准步长 `4px`；遵守 Gestalt 接近性原则，**组间间距 ≥ 2× 组内间距**；界面显得别扭时优先审计间距而非加线加阴影。
+- **单旋钮乘法圆角阶梯**：以 `--radius`（默认 `8px`）按 `0.6 / 0.8 / 1.0 / 1.4 / 1.8` 倍率计算，嵌套元素严格遵守同心圆角公式 `outerRadius = innerRadius + padding + borderWidth`（`padding > 24px` 除外）。
+- **渐进超椭圆开关**：若启用 `progressive_squircle: true`，通过 `@supports (corner-shape: squircle)` 与 `1.84×` 半径补偿开启，并显式排除 `.rounded-full`、switch、slider、radio、badge。
+
+---
+
+## 6. 层次、边框、浏览器表面与 Z-Index 契约（Depth & Z-Index）
+
+- **剥离一层仍成立**：优先用空间位置、表面微色差、字体切换（Sans vs Mono）建立层级；每一条实线边框与投影都必须有明确结构功能。
+- **图片内描边**：所有内容截图、封面与照片统一施加 `outline: 1px solid oklch(0 0 0 / 0.1); outline-offset: -1px;`（暗色 `oklch(1 0 0 / 0.1)`）。
+- **Forced-Colors 保护**：依靠 `box-shadow` 表达边界的表面必须保留 `border: 1px solid transparent`。
+- **Browser Surfaces 定制**：全站统一实现 `::selection`、`caret-color`、`:focus-visible`（`2px solid var(--focus-ring)` + `2px` offset）、`text-underline-offset: 0.2em` 与安静滚动条。
+- **Z-Index 空间契约**：严格复用 Frontmatter 定义的 `0 / 20 / 30 / 45 / 46 / 48 / 50 / 60` 语义层序，**绝对禁止出现 `z-[999]` / `z-[9999]`**。
+
+---
+
+## 7. 组件选型与交互动效定律（Component & Interaction Laws）
+
+- **权威技术栈**：写组件前先检查 `package.json`；弹层/菜单/选择原语使用 `Base UI` / `Radix` + `shadcn/ui`，命令面板用 `cmdk`，通知用 `Sonner`，移动抽屉用 `Vaul`，图标统一使用 `<Lucide | Tabler Outline | Hugeicons>`，**严禁手搓 UI SVG 图标路径与裸 `<div>` 弹窗**。
+- **全状态完备**：所有业务模块均须完整覆盖 `loading / streaming / empty / active / blocked / failed / partial / cancelled / done / overflow / offline / permission-denied` 中适用状态，且全局/局部状态汇总必须来自同一纯函数。
+- **频率驱动 60fps 动效**：
+  - 高频操作（快捷键、Tab、Hover）≤ `150ms` 或 `0ms`；命令面板与上下文菜单**打开 0ms，仅关闭淡出**；
+  - 浮层缩放从 `scale(0.95) → 1`，禁止 `scale(0)` 与入场 `ease-in`；
+  - 仅动画 `transform` / `opacity` / 微小 `blur`，禁用 `transition: all` 与动画 `box-shadow`，强制响应 `prefers-reduced-motion: reduce`；
+  - 复杂局部工具栏响应式优先用 `@container` 容器查询；跨态形变优先原生 CSS View Transitions。
+
+---
+
+## 8. 本土领域语义（Localized Domain Semantics）
+
+- **市场/指标方向色**：`<例如：不适用 / 中国 A 股红涨绿跌（--metric-up: #dc2626; --metric-down: #16a34a）并强制配 ▲▼ 符号>`
+- **数值与时间规范**：`<例如：金额保留两位小数 + tabular-nums；相对时间 hover 展示 ISO 绝对时间>`
+- **文案语气与禁词**：动作按钮一律动词具体化（`批准并发布` / `删除 3 个节点`，禁 `提交` / `确认` / `OK`）；禁用 AI 空洞营销词与造假示例名。
+
+---
+
+## 9. 红线与辨识度保护（Do's & Don'ts）
+
+### 必须坚持（Do's & 保留条款）
+- **保留**：`<列出 1–2 处后续迭代与润色绝不能磨平的核心辨识度特征>`
+- 所有新页面先有 `SURFACE-SPEC.md` 契约再写代码；所有颜色改动后实测 WCAG 对比度。
+
+### 严禁触犯（Don'ts）
+- 严禁一代/二代无源 AI Slop：无品牌依据的紫青渐变、`gradient-text`、深蓝毛玻璃发光堆砌、卡片套卡片、均匀 4-KPI 墙、普通元数据滥套胶囊 pill、无节制五彩纸屑、脱离比例尺假进度条、盲套暖纸衬线。
+- 严禁矫枉过正退化为毫无温度的纯黑白冷灰线框。
+- 严禁在移动端隐藏桌面端核心业务能力；严禁交付临时开发态浮动 Tweaks 面板。
+
+---
+
+## 10. Agent 执行与自动验收指南（Agent Prompt & Verification Guide）
+
+任意 Coding Agent 参与本项目前端开发时，按以下 4 步执行：
+1. **读契约**：同时阅读本文件 `DESIGN.md`、目标页 `SURFACE-SPEC.md` 与 `{{tokens_source}}`；检查 `package.json` 复用既有原语。
+2. **写代码**：严禁在组件中写死原始颜色 hex 或魔法 `z-[9999]`；严格兑现状态机与 4 断点能力对等。
+3. **跑确定性预检（Gate-0 & Gate-1）**：
+   ```bash
+   beauti-design lint <target-dir-or-file> --strict
+   beauti-design color {{tokens_source}}
+   beauti-design capture <local-url> --viewports 1440x900,1024x768,390x844,480x800
+   ```
+4. **独立终检（Gate-2）**：将逐屏原尺寸截图与本契约交由独立新鲜上下文的 `uiux-finish-gate` 审阅，获得 `ship` 裁决后方可交付。

@@ -1,0 +1,12 @@
+# Local private research notes, personal bookmarks/vault dumps & audit logs (never publish)
+research/
+
+# Runtime / temp outputs
+tmp/
+.tmp/
+*.log
+__pycache__/
+*.py[cod]
+node_modules/
+.DS_Store
+Thumbs.db

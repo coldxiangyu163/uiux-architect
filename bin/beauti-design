@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+# beauti-design — Zero-daemon, cross-agent CLI dispatcher for uiux-architect tooling.
+# Resolves its own realpath across symlinks (e.g. ~/.local/bin/beauti-design -> repo/bin/beauti-design).
+
+set -euo pipefail
+
+resolve_realpath() {
+  local target="$1"
+  if command -v readlink >/dev/null 2>&1 && readlink -f "$target" >/dev/null 2>&1; then
+    readlink -f "$target"
+    return 0
+  fi
+  if command -v python3 >/dev/null 2>&1; then
+    python3 -c 'import os, sys; print(os.path.realpath(sys.argv[1]))' "$target"
+    return 0
+  fi
+  # Portable POSIX fallback loop
+  local dir
+  while [ -L "$target" ]; do
+    dir="$(cd -P "$(dirname "$target")" && pwd)"
+    target="$(readlink "$target")"
+    [[ "$target" != /* ]] && target="$dir/$target"
+  done
+  dir="$(cd -P "$(dirname "$target")" && pwd)"
+  printf '%s/%s\n' "$dir" "$(basename "$target")"
+}
+
+SELF_REALPATH="$(resolve_realpath "${BASH_SOURCE[0]}")"
+BIN_DIR="$(dirname "$SELF_REALPATH")"
+REPO_ROOT="$(dirname "$BIN_DIR")"
+SKILL_SCRIPTS="$REPO_ROOT/skills/uiux-architect/scripts"
+
+VERSION="1.0.0"
+
+usage() {
+  cat <<EOF
+beauti-design v${VERSION} — Zero-daemon Senior UI/UX Design Engineering CLI
+
+Usage:
+  beauti-design <command> [args...]
+
+Commands:
+  lint      Run Gate-0 deterministic anti-AI-slop & a11y preflight linter (preflight-lint.mjs)
+  color     Run WCAG 2.1 contrast, OKLCH math & dark-mode craft auditor (color-audit.py)
+  lookup    Search offline/live Tier-1/2 registries, 8 OSS benchmarks & local DESIGN.md (ref-lookup.mjs)
+  seed      Generate cryptographic exploration seed & check anti-collision ledger (entropy-seed.mjs)
+  capture   Capture multi-viewport sliced PNGs & DOM geometry telemetry (visual-capture.mjs)
+  version   Print CLI version and resolved script root
+  help      Show this help message
+
+Examples:
+  beauti-design lint ./src --strict
+  beauti-design color --fg '#e4e4e7' --bg '#1c1c1e' --role text
+  beauti-design color ./tokens.css --json
+  beauti-design lookup "control plane dark" --source oss
+  beauti-design seed --project my-app --json
+  beauti-design capture ./index.html --out /tmp/shots --slices --json
+
+Run 'beauti-design <command> --help' for command-specific flags.
+EOF
+}
+
+require_cmd() {
+  local cmd="$1"
+  if ! command -v "$cmd" >/dev/null 2>&1; then
+    echo "Error: required runtime '$cmd' not found on PATH." >&2
+    exit 2
+  fi
+}
+
+if [[ $# -eq 0 ]]; then
+  usage
+  exit 0
+fi
+
+SUBCMD="$1"
+shift
+
+case "$SUBCMD" in
+  -h|--help|help)
+    usage
+    exit 0
+    ;;
+  -V|--version|version)
+    echo "beauti-design ${VERSION} (scripts: ${SKILL_SCRIPTS})"
+    exit 0
+    ;;
+  lint)
+    require_cmd node
+    exec node "$SKILL_SCRIPTS/preflight-lint.mjs" "$@"
+    ;;
+  color)
+    require_cmd python3
+    exec python3 "$SKILL_SCRIPTS/color-audit.py" "$@"
+    ;;
+  lookup)
+    require_cmd node
+    exec node "$SKILL_SCRIPTS/ref-lookup.mjs" "$@"
+    ;;
+  seed)
+    require_cmd node
+    exec node "$SKILL_SCRIPTS/entropy-seed.mjs" "$@"
+    ;;
+  capture)
+    require_cmd node
+    exec node "$SKILL_SCRIPTS/visual-capture.mjs" "$@"
+    ;;
+  *)
+    echo "Error: unknown command '$SUBCMD'." >&2
+    echo "Run 'beauti-design --help' for available commands." >&2
+    exit 2
+    ;;
+esac
